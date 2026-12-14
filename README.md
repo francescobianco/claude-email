@@ -28,6 +28,28 @@ python3 skills/email/claude_email.py test   # checks that the mailbox sends and 
 The skill is available in new Claude Code sessions. Because it is a symlink, a
 `git pull` is enough to update it.
 
+## Checking for new mail during sessions (optional)
+
+A Claude Code hook can check, while you work, whether new emails have arrived
+from senders you choose. It is not invasive:
+
+- it runs when you send a message, **at most once every 15 minutes** (configurable), with an 8-second timeout;
+- it writes nothing if there is nothing new; otherwise Claude sees one line with sender and subject,
+  never the body: it reads the email only if you ask;
+- it flags only the `--from` senders (spam and newsletters never reach your sessions);
+- it remembers where it got to in `~/.local/state/claude-email/check.json`.
+
+Add this to `~/.claude/settings.json`, under `hooks` (merging it with any hooks already there):
+
+```json
+"UserPromptSubmit": [
+  { "hooks": [ { "type": "command", "timeout": 15,
+      "command": "python3 ~/.claude/skills/email/claude_email.py check --from you@example.com --interval 15 2>/dev/null || true" } ] }
+]
+```
+
+To turn it off, remove that block (or use `/hooks`).
+
 ## The `CLAUDE_EMAIL` variable
 
 ```
@@ -58,6 +80,7 @@ python3 $S send --to a@b.it --subject "Report" --body-file report.md --attach ou
 echo "text" | python3 $S send --to a@b.it --subject "From stdin"
 python3 $S list --limit 10 [--unseen] [--search 'FROM "bob@x.it"']
 python3 $S read 42                                   # reads the message with UID 42
+python3 $S check --from me@x.it --interval 0        # check for new mail (what the hook uses)
 ```
 
 Only the Python 3 standard library is needed: no dependencies.
