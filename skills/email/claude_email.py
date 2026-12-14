@@ -252,7 +252,11 @@ def body_text(msg: EmailMessage) -> str:
     if part.get_content_type() == "text/html":
         import html
         import re
+        text = re.sub(r"(?is)<(style|script|head)\b.*?</\1>", "", text)
+        text = re.sub(r"(?i)<br\s*/?>|</(p|div|tr|li|h\d)>", "\n", text)
         text = html.unescape(re.sub(r"<[^>]+>", "", text))
+        text = re.sub(r"[ \t\r\f\v]+", " ", text)
+        text = re.sub(r"\n\s*\n+", "\n\n", text).strip()
     return text
 
 
